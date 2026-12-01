@@ -158,3 +158,25 @@ blockquote { margin: 9px 0 0; padding: 8px 10px; border-left: 2px solid #b9c9c3;
 .audit-timeline > div { display: grid; grid-template-columns: 30px 1fr auto 45px; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #eeece7; }.audit-timeline > div:first-child { border: 0; }.audit-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 8px; background: #e7f0ec; color: #3b705e; }.audit-icon.security { background: #f2eade; color: #8f673f; }.audit-timeline p { margin: 0; font-size: 10px; }.audit-timeline small { color: #8e9592; font-size: 8px; }.audit-timeline time { color: #89908d; font-size: 8px; }
 .settings-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }.settings-grid .card { display: flex; align-items: center; gap: 11px; }.settings-grid .card > div:nth-child(2) { flex: 1; }.settings-grid strong { font-size: 11px; }.settings-grid p { margin: 4px 0 0; color: #88908c; font-size: 9px; }
 .loading, .empty { min-height: calc(100vh - 74px); display: flex; align-items: center; justify-content: center; gap: 9px; color: #73807b; font-size: 12px; }.loading svg { animation: spin .8s linear infinite; color: #39705e; } @keyframes spin { to { transform: rotate(360deg); } }
+.mobile-only { display: none; }
+
+@media (max-width: 1100px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }.pipeline-summary { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid, .dashboard-grid.lower, .portfolio-grid, .finance-grid { grid-template-columns: 1fr; }
+  .filter-tabs { display: none; }.request-categories { grid-template-columns: repeat(2, 1fr); }
+  .deal-metrics { grid-template-columns: repeat(3, 1fr); }.deal-metrics > div:nth-child(3) { border-right: 0; }.deal-metrics > div:nth-child(n+4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .mobile-only { display: inline-grid; }.sidebar { transform: translateX(-105%); transition: transform .22s ease; box-shadow: 15px 0 45px rgba(15,35,29,.2); }.sidebar.open { transform: translateX(0); }.sidebar-scrim { position: fixed; z-index: 35; inset: 0; border: 0; background: rgba(10,25,20,.35); backdrop-filter: blur(2px); }
+  .main-shell { margin-left: 0; }.topbar { height: 62px; padding: 0 14px; }.search { flex: 1; width: auto; margin-left: 5px; }.search kbd, .profile > div, .profile > svg { display: none; }.profile > span { width: 31px; height: 31px; }
+  .page { padding: 22px 15px 35px; }.page-header { align-items: flex-start; flex-direction: column; gap: 14px; }.page-actions, .page-actions .btn { width: 100%; }
+  .stats-grid, .stats-grid.three, .approval-stats { grid-template-columns: 1fr 1fr; }.stat-card { min-height: 120px; }.stat-card > strong { font-size: 24px; }
+  .detail-grid { grid-template-columns: 1fr; }.deal-metrics { grid-template-columns: 1fr 1fr; }.deal-metrics > div { border-top: 1px solid var(--line); }.deal-metrics > div:nth-child(-n+2) { border-top: 0; }.deal-metrics > div:nth-child(2n) { border-right: 0; }
+  .people-grid, .settings-grid { grid-template-columns: 1fr; }.role-row { flex-direction: column; align-items: center; }.request-categories { grid-template-columns: 1fr 1fr; }
+  .table-toolbar { flex-wrap: wrap; }.filter-search { width: 100%; }.approval-flow { padding-bottom: 4px; }
+}
+@media (max-width: 480px) {
+  .stats-grid, .stats-grid.three, .approval-stats, .pipeline-summary, .request-categories { grid-template-columns: 1fr; }.page-header h1 { font-size: 29px; }
+  .mini-row { grid-template-columns: 34px 1fr auto; }.mini-row .badge { display: none; }.attention-list > a { grid-template-columns: 34px 1fr 16px; }.attention-list small { display: none; }
+  .person-card { grid-template-columns: 38px 1fr 25px; }.permission-count { display: none; }.compliance-banner > span { display: none; }
+}
