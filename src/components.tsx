@@ -107,3 +107,46 @@ export function Pagination({ page, pages, total, from, to, onPage }: { page: num
     </div>
   </div>
 }
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return <div className="overlay" role="presentation" onMouseDown={onClose}>
+    <section className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={event => event.stopPropagation()}>
+      <header><h2>{title}</h2><button className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} /></button></header>
+      {children}
+    </section>
+  </div>
+}
+
+export function Drawer({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return <>
+    <button className="drawer-scrim" aria-label="Close details" onClick={onClose} />
+    <aside className="drawer" role="dialog" aria-modal="true" aria-label={title}>
+      <header><div><span className="eyebrow">Record details</span><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} /></button></header>
+      <div className="drawer-body">{children}</div>
+    </aside>
+  </>
+}
+
+export function downloadCsv(filename: string, rows: string[][]) {
+  const csv = rows.map(row => row.map(cell => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>
+}
