@@ -278,3 +278,38 @@ export function People() {
     {selected && <Drawer title={selected.name} subtitle={selected.email} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Role</dt><dd>{roles.find(role => role.id === selected.roleId)?.name}</dd></div><div><dt>Title</dt><dd>{selected.title}</dd></div><div><dt>Department</dt><dd>{selected.department}</dd></div><div><dt>Phone</dt><dd>{selected.phone}</dd></div><div><dt>Location</dt><dd>{selected.location}</dd></div></dl><p className="drawer-copy">Sign-in password for every demo account is demo123.</p></Drawer>}
   </div>
 }
+
+export function Audit() {
+  const { data, isLoading } = useQuery({ queryKey: ['audit'], queryFn: api.audit })
+  const [query, setQuery] = useState('')
+  const [type, setType] = useState('All')
+  const [selected, setSelected] = useState<(NonNullable<typeof data>[number]) | null>(null)
+  const filtered = (data ?? []).filter(item => (type === 'All' || item.type === type) && `${item.actor} ${item.action} ${item.entity}`.toLowerCase().includes(query.toLowerCase()))
+  const pager = usePage(filtered)
+  if (isLoading || !data) return <Loading label="Loading audit trail…" />
+  return <div className="page">
+    <PageHeader eyebrow="Risk & compliance" title="Audit trail" description="Record of decisions, record changes, and sign-ins." actions={<button className="btn secondary" onClick={() => { downloadCsv('atlas-audit.csv', [['When', 'Actor', 'Action', 'Entity', 'Type'], ...filtered.map(item => [item.time, item.actor, item.action, item.entity, item.type])]); toast.success('Audit log downloaded') }}><Download size={16} />Export log</button>} />
+    <Card>
+      <div className="table-toolbar"><div className="filter-search"><Search size={17} /><input value={query} onChange={event => { setQuery(event.target.value); pager.setPage(1) }} placeholder="Search the audit trail…" /></div><Dropdown label="Event type" value={type} options={[{ value: 'All', label: 'All events' }, { value: 'approval', label: 'Approvals' }, { value: 'create', label: 'Created records' }, { value: 'update', label: 'Updates' }, { value: 'security', label: 'Security' }]} onChange={value => { setType(value); pager.setPage(1) }} /></div>
+      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Record</th><th></th></tr></thead><tbody>{pager.rows.map(event => <tr key={event.id}><td>{event.time}</td><td><strong>{event.actor}</strong></td><td>{event.action}</td><td>{event.entity}</td><td><button className="icon-btn eye" aria-label="View audit event" onClick={() => setSelected(event)}><Eye size={16} /></button></td></tr>)}{!pager.rows.length && <tr><td colSpan={5}>No audit events match these filters.</td></tr>}</tbody></table></div>
+      <Pagination page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} />
+    </Card>
+    {selected && <Drawer title={selected.action} subtitle={selected.time} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Actor</dt><dd>{selected.actor}</dd></div><div><dt>Record</dt><dd>{selected.entity}</dd></div><div><dt>Type</dt><dd>{selected.type}</dd></div></dl></Drawer>}
+  </div>
+}
+
+export function ActivityPage() { return <Audit /> }
+
+export function SettingsPage() {
+  const navigate = useNavigate()
+  const user = useCurrentUser()
+  const cards = [
+    { title: 'My profile', to: '/profile', text: 'Name, contact details, and your current role.', icon: UserRoundCheck },
+    { title: 'Roles', to: '/roles', permission: 'manage_roles', text: 'Create roles and assign permissions.', icon: ShieldCheck },
+    { title: 'Permissions', to: '/permissions', permission: 'manage_permissions', text: 'Create permission keys such as review_request.', icon: FileCheck2 },
+    { title: 'Approval center', to: '/approvals', permission: 'view_investments', text: 'See every workflow waiting for a decision.', icon: CheckCircle2 },
+    { title: 'People', to: '/people', permission: 'view_people', text: 'Directory and role assignments.', icon: Users },
+    { title: 'Audit trail', to: '/audit', permission: 'view_audit', text: 'Review decisions and account activity.', icon: BarChart3 },
+  ]
+  return <div className="page"><PageHeader eyebrow="Administration" title="Workspace settings" description={`Signed in as ${user.name}, ${user.role}.`} /><div className="settings-grid">{cards.map(item => <button className="card settings-card" key={item.title} onClick={() => item.permission && !user.permissions.includes(item.permission) ? toast.error('Your role does not include this access') : navigate(item.to)}><span className="attention-icon green"><item.icon size={19} /></span><div><strong>{item.title}</strong><p>{item.text}</p></div><ArrowRight size={17} /></button>)}</div></div>
+}
