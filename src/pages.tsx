@@ -221,3 +221,32 @@ export function Portfolio() {
     {selected && <Drawer title={selected.name} subtitle={selected.sector} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Invested</dt><dd>{money(selected.invested)}</dd></div><div><dt>Current value</dt><dd>{money(selected.currentValue)}</dd></div><div><dt>Ownership</dt><dd>{selected.ownership}%</dd></div><div><dt>Revenue growth</dt><dd>{selected.revenueGrowth}%</dd></div><div><dt>Health</dt><dd><StatusBadge status={selected.health} /></dd></div></dl><p className="drawer-copy">{selected.thesis}</p></Drawer>}
   </div>
 }
+
+export function Finance() {
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['transactions'], queryFn: api.transactions })
+  const createTransaction = useERPStore(state => state.createTransaction)
+  const canRecord = usePermission('record_transaction')
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<Transaction | null>(null)
+  const [form, setForm] = useState<Omit<Transaction, 'id'>>({ date: '2026-12-01', description: '', category: 'Investment', direction: 'Outflow', amount: 0 })
+  const cashflow = [{ m: 'Jul', inflow: 4.1, outflow: 2.8 }, { m: 'Aug', inflow: 3.4, outflow: 3.1 }, { m: 'Sep', inflow: 5.2, outflow: 4.2 }, { m: 'Oct', inflow: 4.8, outflow: 3.3 }, { m: 'Nov', inflow: 6.1, outflow: 4.9 }, { m: 'Dec', inflow: 5.6, outflow: 3.7 }]
+  const pager = usePage(data ?? [])
+  if (isLoading || !data) return <Loading label="Loading finance…" />
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.description.trim() || form.amount <= 0) return toast.error('Description and amount are required')
+    createTransaction(form)
+    queryClient.invalidateQueries({ queryKey: ['transactions'] })
+    setOpen(false)
+    toast.success('Transaction recorded')
+  }
+  return <div className="page">
+    <PageHeader eyebrow="Finance & fund accounting" title="Financial command center" description="Fund liquidity, capital activity, budgets, and the transaction register." actions={canRecord && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={17} />Record transaction</button>} />
+    <div className="stats-grid"><StatCard label="Available liquidity" value="$42.8M" change="18.2 months runway" icon={<WalletCards />} /><StatCard label="Committed capital" value="$185M" change="72% called to date" icon={<Landmark />} /><StatCard label="Transactions" value={String(data.length)} change="Posted to the register" icon={<Banknote />} /><StatCard label="Distributions YTD" value="$18.7M" change="2 portfolio realizations" icon={<CircleDollarSign />} /></div>
+    <Card><CardTitle title="Fund cash flow" subtitle="Monthly inflows and outflows · USD millions" /><ResponsiveContainer width="100%" height={260}><AreaChart data={cashflow} margin={{ left: -20 }}><CartesianGrid vertical={false} stroke="#ebe8e1" /><XAxis dataKey="m" tickLine={false} axisLine={false} /><YAxis tickLine={false} axisLine={false} /><Tooltip contentStyle={chartTooltip} /><Area dataKey="inflow" fill="#ffead8" stroke="#d26720" /><Area dataKey="outflow" fill="#fff2d8" stroke="#e7a13b" /></AreaChart></ResponsiveContainer></Card>
+    <Card><CardTitle title="Transaction register" subtitle="Posted fund activity" /><div className="data-table-wrap"><table className="data-table"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Direction</th><th>Amount</th><th></th></tr></thead><tbody>{pager.rows.map(item => <tr key={item.id}><td>{item.date}</td><td><strong>{item.description}</strong><small>{item.id}</small></td><td>{item.category}</td><td>{item.direction}</td><td><strong>{money(item.amount)}</strong></td><td><button className="icon-btn eye" aria-label={`View ${item.description}`} onClick={() => setSelected(item)}><Eye size={16} /></button></td></tr>)}</tbody></table></div><Pagination page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} /></Card>
+    {open && <Modal title="Record transaction" onClose={() => setOpen(false)}><form className="form-grid" onSubmit={save}><label className="span-2">Description<input value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label><label>Category<input value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} /></label><label>Direction<Dropdown label="Direction" value={form.direction} options={optionList(['Inflow', 'Outflow'])} onChange={direction => setForm({ ...form, direction: direction as Transaction['direction'] })} /></label><label>Date<input type="date" value={form.date} onChange={event => setForm({ ...form, date: event.target.value })} /></label><label>Amount (USD)<input type="number" min="1" value={form.amount} onChange={event => setForm({ ...form, amount: Number(event.target.value) })} /></label><div className="form-actions"><button className="btn secondary" type="button" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" type="submit">Post transaction</button></div></form></Modal>}
+    {selected && <Drawer title={selected.description} subtitle={selected.id} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Date</dt><dd>{selected.date}</dd></div><div><dt>Category</dt><dd>{selected.category}</dd></div><div><dt>Direction</dt><dd>{selected.direction}</dd></div><div><dt>Amount</dt><dd>{money(selected.amount)}</dd></div></dl></Drawer>}
+  </div>
+}
