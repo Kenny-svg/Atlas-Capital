@@ -100,3 +100,42 @@ export function Investments() {
     {selected && <Drawer title={selected.company} subtitle={selected.id} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Sector</dt><dd>{selected.sector}</dd></div><div><dt>Stage</dt><dd>{selected.stage}</dd></div><div><dt>Amount</dt><dd>{money(selected.amount)}</dd></div><div><dt>Owner</dt><dd>{selected.owner}</dd></div><div><dt>Status</dt><dd><StatusBadge status={selected.status} /></dd></div></dl><p className="drawer-copy">{selected.description}</p><ApprovalFlow steps={selected.approvals} /><button className="btn primary drawer-link" onClick={() => navigate(`/investments/${selected.id}`)}>Open full record</button></Drawer>}
   </div>
 }
+
+export function InvestmentDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { isLoading } = useQuery({ queryKey: ['investments'], queryFn: api.investments })
+  const decide = useERPStore(state => state.decideInvestment)
+  const user = useCurrentUser()
+  const [comment, setComment] = useState('')
+  const item = useERPStore(state => state.investments.find(investment => investment.id === id))
+  const pending = item?.approvals.find(step => step.status === 'Pending')
+  const canDecide = !!item && user.permissions.includes('approve_investment') && pending?.approverRole === user.role
+  const mutation = useMutation({
+    mutationFn: async (decision: 'Approved' | 'Rejected') => { await new Promise(resolve => setTimeout(resolve, 350)); decide(id!, decision, comment) },
+    onSuccess: (_, decision) => { queryClient.invalidateQueries({ queryKey: ['investments'] }); toast.success(`Investment ${decision.toLowerCase()}`) },
+  })
+  if (isLoading) return <Loading label="Loading investment…" />
+  if (!item) return <Empty>Investment not found.</Empty>
+  const download = (name: string) => {
+    const url = URL.createObjectURL(new Blob([`${name}\n\n${item.company}\n${item.description}`], { type: 'text/plain' }))
+    const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url)
+    toast.success(`${name} downloaded`)
+  }
+  return <div className="page">
+    <button className="back-btn" onClick={() => navigate('/investments')}>← Back to pipeline</button>
+    <PageHeader eyebrow={`${item.id} · ${item.sector}`} title={item.company} description={item.description} actions={<StatusBadge status={item.status} />} />
+    <div className="deal-metrics"><div><small>Proposed investment</small><strong>{money(item.amount)}</strong></div><div><small>Stage</small><strong>{item.stage}</strong></div><div><small>Expected IRR</small><strong>{item.expectedIrr}%</strong></div><div><small>Risk rating</small><strong>{item.risk}</strong></div><div><small>Deal owner</small><strong>{item.owner}</strong></div></div>
+    <div className="detail-grid">
+      <div>
+        <Card><CardTitle title="Approval hierarchy" subtitle="Each step opens only after the previous role approves it" /><div className="vertical-approvals">{item.approvals.map((step, index) => <div className={`vertical-step ${step.status.toLowerCase()}`} key={step.id}><div className="step-track"><span>{step.status === 'Approved' ? <Check size={15} /> : index + 1}</span></div><div><div className="step-heading"><div><strong>{step.label}</strong><p>{step.approverRole}</p></div><StatusBadge status={step.status} /></div><div className="approver"><span>{step.approverName.split(' ').map(part => part[0]).join('')}</span><p>{step.approverName}{step.actedAt && <small>Decision recorded {new Date(step.actedAt).toLocaleDateString()}</small>}</p></div>{step.comment && <blockquote>“{step.comment}”</blockquote>}</div></div>)}</div></Card>
+        <Card><CardTitle title="Investment memorandum" subtitle="Core underwriting materials" /><div className="document-list">{['Investment committee memorandum.txt', 'Financial model.txt', 'Commercial due diligence.txt', 'ESG assessment.txt'].map(doc => <button key={doc} onClick={() => download(doc)}><span><FileCheck2 size={19} /></span><div><strong>{doc}</strong><small>Click to download</small></div><Download size={16} /></button>)}</div></Card>
+      </div>
+      <aside>
+        {canDecide ? <Card className="decision-card"><span className="decision-label">ACTION REQUIRED</span><h2>Your decision</h2><p>You are acting as <strong>{user.role}</strong>. This decision moves the workflow to the next role.</p><label>Decision note<textarea value={comment} onChange={event => setComment(event.target.value)} placeholder="Add context for the next approver…" /></label><div><button disabled={mutation.isPending} className="btn reject" onClick={() => mutation.mutate('Rejected')}><X size={17} />Reject</button><button disabled={mutation.isPending} className="btn primary" onClick={() => mutation.mutate('Approved')}><Check size={17} />Approve</button></div></Card> : <Card className="decision-card quiet"><CheckCircle2 size={24} /><h2>No action required</h2><p>{pending ? `Currently awaiting ${pending.approverRole}. Sign in with that account to take the next decision.` : 'This workflow has no pending approval step.'}</p></Card>}
+        <Card><CardTitle title="Governance" /><dl className="info-list"><div><dt>Committee</dt><dd>Growth Investment Committee</dd></div><div><dt>Mandate</dt><dd>Fund III · Growth equity</dd></div><div><dt>Required quorum</dt><dd>4 of 5 members</dd></div><div><dt>Conflict check</dt><dd className="positive">Cleared</dd></div></dl></Card>
+      </aside>
+    </div>
+  </div>
+}
