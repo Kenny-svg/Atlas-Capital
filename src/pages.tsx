@@ -65,3 +65,38 @@ export function Dashboard() {
     </div>
   </div>
 }
+
+export function Investments() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['investments'], queryFn: api.investments })
+  const createInvestment = useERPStore(state => state.createInvestment)
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('All')
+  const [risk, setRisk] = useState('All')
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<Investment | null>(null)
+  const [form, setForm] = useState({ company: '', sector: 'FinTech', stage: 'Series A', amount: 1000000, expectedIrr: 20, risk: 'Medium' as Investment['risk'], description: '' })
+  const canCreate = usePermission('create_investment')
+  const filtered = (data ?? []).filter(item => (status === 'All' || item.status === status) && (risk === 'All' || item.risk === risk) && `${item.company} ${item.sector} ${item.owner}`.toLowerCase().includes(query.toLowerCase()))
+  const pager = usePage(filtered)
+  if (isLoading || !data) return <Loading label="Loading investments…" />
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.company.trim() || !form.description.trim()) return toast.error('Company and description are required')
+    createInvestment(form)
+    queryClient.invalidateQueries({ queryKey: ['investments'] })
+    setOpen(false)
+    toast.success('Investment submitted for approval')
+  }
+  return <div className="page">
+    <PageHeader eyebrow="Investment operations" title="Deal pipeline" description="Track opportunities from initial screening through committee and close." actions={canCreate && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={17} />New opportunity</button>} />
+    <Card>
+      <div className="table-toolbar"><div className="filter-search"><Search size={17} /><input value={query} onChange={event => { setQuery(event.target.value); pager.setPage(1) }} placeholder="Search investments…" /></div><div className="filter-tabs">{['All', 'Under Review', 'Pending Approval', 'Approved'].map(value => <button className={status === value ? 'active' : ''} onClick={() => { setStatus(value); pager.setPage(1) }} key={value}>{value}</button>)}</div><Dropdown label="Risk" value={risk} options={optionList(['All', 'Low', 'Medium', 'High'])} onChange={value => { setRisk(value); pager.setPage(1) }} /></div>
+      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Opportunity</th><th>Owner</th><th>Stage</th><th>Investment</th><th>Expected IRR</th><th>Risk</th><th>Status</th><th></th></tr></thead><tbody>{pager.rows.map(item => <tr key={item.id}><td><strong>{item.company}</strong><small>{item.id} · {item.sector}</small></td><td>{item.owner}</td><td>{item.stage}</td><td><strong>{money(item.amount, true)}</strong></td><td>{item.expectedIrr}%</td><td><span className={`risk risk-${item.risk.toLowerCase()}`}>{item.risk}</span></td><td><StatusBadge status={item.status} /></td><td><button className="icon-btn eye" aria-label={`View ${item.company}`} onClick={() => setSelected(item)}><Eye size={16} /></button></td></tr>)}{!pager.rows.length && <tr><td colSpan={8}>No investments match these filters.</td></tr>}</tbody></table></div>
+      <Pagination page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} />
+    </Card>
+    {open && <Modal title="New opportunity" onClose={() => setOpen(false)}><form className="form-grid" onSubmit={save}><label>Company<input value={form.company} onChange={event => setForm({ ...form, company: event.target.value })} /></label><label>Sector<input value={form.sector} onChange={event => setForm({ ...form, sector: event.target.value })} /></label><label>Stage<Dropdown label="Stage" value={form.stage} options={optionList(['Seed', 'Series A', 'Series B', 'Growth'])} onChange={stage => setForm({ ...form, stage })} /></label><label>Amount (USD)<input type="number" min="1" value={form.amount} onChange={event => setForm({ ...form, amount: Number(event.target.value) })} /></label><label>Expected IRR %<input type="number" step="0.1" value={form.expectedIrr} onChange={event => setForm({ ...form, expectedIrr: Number(event.target.value) })} /></label><label>Risk<Dropdown label="Risk" value={form.risk} options={optionList(['Low', 'Medium', 'High'])} onChange={risk => setForm({ ...form, risk: risk as Investment['risk'] })} /></label><label className="span-2">Description<textarea value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label><div className="form-actions"><button className="btn secondary" type="button" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" type="submit">Submit opportunity</button></div></form></Modal>}
+    {selected && <Drawer title={selected.company} subtitle={selected.id} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Sector</dt><dd>{selected.sector}</dd></div><div><dt>Stage</dt><dd>{selected.stage}</dd></div><div><dt>Amount</dt><dd>{money(selected.amount)}</dd></div><div><dt>Owner</dt><dd>{selected.owner}</dd></div><div><dt>Status</dt><dd><StatusBadge status={selected.status} /></dd></div></dl><p className="drawer-copy">{selected.description}</p><ApprovalFlow steps={selected.approvals} /><button className="btn primary drawer-link" onClick={() => navigate(`/investments/${selected.id}`)}>Open full record</button></Drawer>}
+  </div>
+}
