@@ -250,3 +250,31 @@ export function Finance() {
     {selected && <Drawer title={selected.description} subtitle={selected.id} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Date</dt><dd>{selected.date}</dd></div><div><dt>Category</dt><dd>{selected.category}</dd></div><div><dt>Direction</dt><dd>{selected.direction}</dd></div><div><dt>Amount</dt><dd>{money(selected.amount)}</dd></div></dl></Drawer>}
   </div>
 }
+
+export function People() {
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['users'], queryFn: api.users })
+  const roles = useERPStore(state => state.roles)
+  const inviteUser = useERPStore(state => state.inviteUser)
+  const canManage = usePermission('manage_people')
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<User | null>(null)
+  const [form, setForm] = useState({ name: '', email: '', department: 'Investments', roleId: 'investment-analyst' })
+  const pager = usePage(data ?? [])
+  if (isLoading || !data) return <Loading label="Loading people…" />
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.name.trim() || !form.email.includes('@')) return toast.error('Name and a valid email are required')
+    if (!inviteUser(form)) return toast.error('That email is already in the directory')
+    queryClient.invalidateQueries({ queryKey: ['users'] })
+    setOpen(false)
+    toast.success('Team member added. Password is demo123')
+  }
+  return <div className="page">
+    <PageHeader eyebrow="Organization" title="People & access" description="Team directory, reporting lines, and the authority of each role." actions={canManage && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={17} />Invite team member</button>} />
+    <div className="stats-grid three"><StatCard label="Active employees" value={String(data.length)} change="Accounts in this workspace" icon={<Users />} /><StatCard label="System roles" value={String(roles.length)} change="Ordered by hierarchy" icon={<UserRoundCheck />} /><StatCard label="Highest authority" value="Level 1" change="Managing Partner" icon={<ShieldCheck />} /></div>
+    <Card><CardTitle title="Team directory" /><div className="data-table-wrap"><table className="data-table"><thead><tr><th>Person</th><th>Role</th><th>Department</th><th>Location</th><th></th></tr></thead><tbody>{pager.rows.map(person => { const role = roles.find(item => item.id === person.roleId); return <tr key={person.id}><td><strong>{person.name}</strong><small>{person.email}</small></td><td>{role?.name}</td><td>{person.department}</td><td>{person.location}</td><td><button className="icon-btn eye" aria-label={`View ${person.name}`} onClick={() => setSelected(person)}><Eye size={16} /></button></td></tr> })}</tbody></table></div><Pagination page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} /></Card>
+    {open && <Modal title="Invite team member" onClose={() => setOpen(false)}><form className="form-grid" onSubmit={save}><label>Name<input value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label><label>Email<input type="email" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} /></label><label>Department<input value={form.department} onChange={event => setForm({ ...form, department: event.target.value })} /></label><label>Role<Dropdown label="Role" value={form.roleId} options={roles.filter(role => role.level > 1).map(role => ({ value: role.id, label: role.name }))} onChange={roleId => setForm({ ...form, roleId })} /></label><div className="form-actions"><button className="btn secondary" type="button" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" type="submit">Add person</button></div></form></Modal>}
+    {selected && <Drawer title={selected.name} subtitle={selected.email} onClose={() => setSelected(null)}><dl className="info-list"><div><dt>Role</dt><dd>{roles.find(role => role.id === selected.roleId)?.name}</dd></div><div><dt>Title</dt><dd>{selected.title}</dd></div><div><dt>Department</dt><dd>{selected.department}</dd></div><div><dt>Phone</dt><dd>{selected.phone}</dd></div><div><dt>Location</dt><dd>{selected.location}</dd></div></dl><p className="drawer-copy">Sign-in password for every demo account is demo123.</p></Drawer>}
+  </div>
+}
