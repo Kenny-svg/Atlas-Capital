@@ -66,3 +66,43 @@ export const requests: RequestItem[] = [
   { id: 'REQ-2798', type: 'Travel', title: 'Lagos compliance review', requester: 'Nadia Bello', department: 'Risk & Compliance', amount: 3100, notes: 'On-site records inspection.', submittedAt: '2026-11-14', status: 'Rejected', priority: 'Normal', approvals: [{ id: 'r1', label: 'Budget validation', approverRole: 'Finance Manager', approverName: 'Owen Hart', status: 'Rejected', actedAt: '2026-11-15', comment: 'Travel can be handled remotely this quarter.' }] },
   { id: 'REQ-2791', type: 'Leave', title: 'Study leave — financial modelling', requester: 'Daniel Mensah', department: 'Investments', notes: 'Three days.', submittedAt: '2026-11-10', status: 'Pending Approval', priority: 'Low', approvals: [{ id: 'r1', label: 'Managing Director approval', approverRole: 'Managing Partner', approverName: 'Amara Okafor', status: 'Pending' }] },
 ]
+
+export const portfolio: PortfolioCompany[] = [
+  { id: 'p1', name: 'PagaFlow', sector: 'FinTech', invested: 15000000, currentValue: 28400000, ownership: 18.5, revenueGrowth: 42, health: 'Strong', thesis: 'Embedded payments with expanding SME treasury usage.' },
+  { id: 'p2', name: 'Terra Foods', sector: 'AgriTech', invested: 7200000, currentValue: 11900000, ownership: 22, revenueGrowth: 28, health: 'Strong', thesis: 'Processing capacity is tracking ahead of the investment case.' },
+  { id: 'p3', name: 'Nile Logistics', sector: 'Logistics', invested: 12000000, currentValue: 13800000, ownership: 16.2, revenueGrowth: 17, health: 'Watch', thesis: 'Route density is improving, but working capital remains tight.' },
+  { id: 'p4', name: 'MedAxis', sector: 'HealthTech', invested: 5600000, currentValue: 6100000, ownership: 14.8, revenueGrowth: 9, health: 'Watch', thesis: 'Clinic rollout is slower than the original plan.' },
+  { id: 'p5', name: 'Orbit Retail', sector: 'Commerce', invested: 8900000, currentValue: 7200000, ownership: 20.1, revenueGrowth: -6, health: 'At Risk', thesis: 'Same-store sales declined and a turnaround plan is in review.' },
+  { id: 'p6', name: 'Sable Energy', sector: 'Clean Energy', invested: 10400000, currentValue: 15100000, ownership: 17.4, revenueGrowth: 33, health: 'Strong', thesis: 'Contracted commercial offtake supports the valuation.' },
+  { id: 'p7', name: 'Northline', sector: 'Logistics', invested: 4300000, currentValue: 4800000, ownership: 12.6, revenueGrowth: 11, health: 'Watch', thesis: 'New lanes are live, with margin still below target.' },
+  { id: 'p8', name: 'Kindred Learn', sector: 'EdTech', invested: 3800000, currentValue: 2900000, ownership: 19.3, revenueGrowth: -4, health: 'At Risk', thesis: 'Enterprise renewals slipped in the last quarter.' },
+]
+
+export const transactions: Transaction[] = [
+  { id: 'TX-441', date: '2026-12-01', description: 'Management fee — Fund III', category: 'Fee income', direction: 'Inflow', amount: 1250000 },
+  { id: 'TX-438', date: '2026-11-28', description: 'Solara follow-on reserve', category: 'Investment', direction: 'Outflow', amount: 2000000 },
+  { id: 'TX-433', date: '2026-11-21', description: 'PagaFlow distribution', category: 'Distribution', direction: 'Inflow', amount: 3400000 },
+  { id: 'TX-429', date: '2026-11-18', description: 'Legal advisory — Q4', category: 'Professional services', direction: 'Outflow', amount: 186000 },
+  { id: 'TX-424', date: '2026-11-12', description: 'Capital call — Fund III', category: 'Capital call', direction: 'Inflow', amount: 8000000 },
+  { id: 'TX-418', date: '2026-11-04', description: 'Portfolio monitoring platform', category: 'Technology', direction: 'Outflow', amount: 42000 },
+  { id: 'TX-412', date: '2026-10-28', description: 'Orbit working-capital facility', category: 'Portfolio support', direction: 'Outflow', amount: 750000 },
+  { id: 'TX-406', date: '2026-10-15', description: 'Interest income', category: 'Treasury', direction: 'Inflow', amount: 96000 },
+]
+
+export const auditEvents: AuditEvent[] = [
+  { id: 'e1', actor: 'Daniel Mensah', action: 'approved committee review', entity: 'INV-1038 · Kora Health', time: '18 minutes ago', type: 'approval' },
+  { id: 'e2', actor: 'Owen Hart', action: 'updated Q4 cash forecast', entity: 'Finance · Forecast FY26', time: '42 minutes ago', type: 'update' },
+  { id: 'e3', actor: 'Maya Chen', action: 'submitted investment memo', entity: 'INV-1042 · Solara Grid', time: '2 hours ago', type: 'create' },
+  { id: 'e4', actor: 'Nadia Bello', action: 'completed compliance review', entity: 'REQ-2822 · Legal due diligence', time: 'Yesterday, 16:48', type: 'approval' },
+  { id: 'e5', actor: 'System', action: 'recorded successful sign-in', entity: 'Amara Okafor · London office', time: 'Yesterday, 09:12', type: 'security' },
+  { id: 'e6', actor: 'Amara Okafor', action: 'approved executive spend', entity: 'REQ-2804 · Portfolio monitoring software', time: '2 days ago', type: 'approval' },
+  { id: 'e7', actor: 'Owen Hart', action: 'posted capital call receipt', entity: 'TX-424 · Fund III', time: '3 days ago', type: 'create' },
+  { id: 'e8', actor: 'Maya Chen', action: 'updated company profile', entity: 'PagaFlow', time: '4 days ago', type: 'update' },
+]
+
+export const performanceData = [
+  { quarter: 'Q1 25', portfolio: 82, benchmark: 76 }, { quarter: 'Q2 25', portfolio: 91, benchmark: 81 },
+  { quarter: 'Q3 25', portfolio: 98, benchmark: 84 }, { quarter: 'Q4 25', portfolio: 106, benchmark: 89 },
+  { quarter: 'Q1 26', portfolio: 115, benchmark: 94 }, { quarter: 'Q2 26', portfolio: 121, benchmark: 98 },
+  { quarter: 'Q3 26', portfolio: 132, benchmark: 103 }, { quarter: 'Q4 26', portfolio: 141, benchmark: 108 },
+]
