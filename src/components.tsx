@@ -39,3 +39,48 @@ export function ApprovalFlow({ steps, compact = false }: { steps: ApprovalStep[]
     </div>)}
   </div>
 }
+
+export function Dropdown<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
+  const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState<{ top: number; left: number; width: number; lift: boolean }>()
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLUListElement>(null)
+  const place = () => {
+    const rect = trigger.current?.getBoundingClientRect()
+    if (!rect) return
+    const menuHeight = Math.min(options.length * 36 + 12, 240)
+    const lift = window.innerHeight - rect.bottom < menuHeight + 12 && rect.top > menuHeight
+    setMenuStyle({ top: lift ? rect.top - 6 : rect.bottom + 6, left: rect.left, width: rect.width, lift })
+  }
+  useEffect(() => {
+    if (!open) return
+    place()
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (!root.current?.contains(target) && !menu.current?.contains(target)) setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [open])
+  const selected = options.find(option => option.value === value)
+  return <div className={clsx('dropdown', open && 'open')} ref={root}>
+    <button ref={trigger} type="button" className="dropdown-trigger" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => { if (!open) place(); setOpen(current => !current) }}>
+      <span>{selected?.label ?? 'Select'}</span><ChevronDown size={15} />
+    </button>
+    {open && menuStyle && createPortal(<ul ref={menu} className="dropdown-menu" role="listbox" aria-label={label} style={{ top: menuStyle.top, left: menuStyle.left, width: menuStyle.width, transform: menuStyle.lift ? 'translateY(-100%)' : undefined }}>
+      {options.map(option => <li key={String(option.value)}><button type="button" role="option" aria-selected={option.value === value} className={option.value === value ? 'selected' : ''} onClick={() => { onChange(option.value); setOpen(false) }}>{option.value === value ? <Check size={13} /> : <i />}<span>{option.label}</span></button></li>)}
+    </ul>, document.body)}
+  </div>
+}
+
+export const optionList = (values: readonly string[]) => values.map(value => ({ value, label: value }))
