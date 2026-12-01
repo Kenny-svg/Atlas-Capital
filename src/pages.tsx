@@ -139,3 +139,18 @@ export function InvestmentDetail() {
     </div>
   </div>
 }
+
+export function ApprovalCenter() {
+  const { data, isLoading } = useQuery({ queryKey: ['investments'], queryFn: api.investments })
+  const { data: requests } = useQuery({ queryKey: ['requests'], queryFn: api.requests })
+  const user = useCurrentUser()
+  if (isLoading || !data) return <Loading label="Loading approvals…" />
+  const pendingInvestments = data.filter(item => item.approvals.some(step => step.status === 'Pending'))
+  const pendingRequests = requests?.filter(item => item.approvals.some(step => step.status === 'Pending')) ?? []
+  return <div className="page">
+    <PageHeader eyebrow="Governance" title="Approval center" description={`Review decisions across the organization. Your authority: ${user.role}.`} />
+    <div className="approval-stats"><Card><span className="attention-icon amber"><Clock3 /></span><div><strong>{pendingInvestments.length + pendingRequests.length}</strong><small>Awaiting decisions</small></div></Card><Card><span className="attention-icon green"><CheckCircle2 /></span><div><strong>{data.filter(item => item.status === 'Approved').length}</strong><small>Approved investments</small></div></Card><Card><span className="attention-icon blue"><CalendarDays /></span><div><strong>{user.roleLevel === 1 ? 'Final' : `Level ${user.roleLevel}`}</strong><small>Your hierarchy level</small></div></Card></div>
+    <Card><CardTitle title="Investment decisions" subtitle="Committee and compliance workflows" /><div className="approval-queue">{pendingInvestments.map(item => <Link to={`/investments/${item.id}`} key={item.id}><div className="queue-title"><div className="company-mark">{item.company.slice(0, 2).toUpperCase()}</div><div><strong>{item.company}</strong><p>{item.id} · {money(item.amount, true)} · {item.sector}</p></div><StatusBadge status={item.status} /></div><ApprovalFlow steps={item.approvals} compact /><ArrowRight className="queue-arrow" size={18} /></Link>)}{!pendingInvestments.length && <p className="drawer-copy">No investment decisions are waiting.</p>}</div></Card>
+    <Card><CardTitle title="Operating requests" subtitle="Open a request to review its approval path" /><div className="approval-queue requests">{pendingRequests.map(item => <Link to="/requests" state={{ requestId: item.id }} key={item.id}><div className="queue-title"><span className="request-type">{item.type.slice(0, 1)}</span><div><strong>{item.title}</strong><p>{item.id} · {item.requester} {item.amount ? `· ${money(item.amount)}` : ''}</p></div><StatusBadge status={item.status} /></div><ApprovalFlow steps={item.approvals} compact /></Link>)}{!pendingRequests.length && <p className="drawer-copy">No requests are waiting.</p>}</div></Card>
+  </div>
+}
