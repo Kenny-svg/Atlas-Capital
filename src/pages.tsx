@@ -154,3 +154,54 @@ export function ApprovalCenter() {
     <Card><CardTitle title="Operating requests" subtitle="Open a request to review its approval path" /><div className="approval-queue requests">{pendingRequests.map(item => <Link to="/requests" state={{ requestId: item.id }} key={item.id}><div className="queue-title"><span className="request-type">{item.type.slice(0, 1)}</span><div><strong>{item.title}</strong><p>{item.id} · {item.requester} {item.amount ? `· ${money(item.amount)}` : ''}</p></div><StatusBadge status={item.status} /></div><ApprovalFlow steps={item.approvals} compact /></Link>)}{!pendingRequests.length && <p className="drawer-copy">No requests are waiting.</p>}</div></Card>
   </div>
 }
+
+export function Requests() {
+  const location = useLocation()
+  const state = location.state as { create?: boolean; type?: RequestItem['type']; requestId?: string } | null
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useQuery({ queryKey: ['requests'], queryFn: api.requests })
+  const createRequest = useERPStore(state => state.createRequest)
+  const decideRequest = useERPStore(state => state.decideRequest)
+  const user = useCurrentUser()
+  const canCreate = usePermission('create_request')
+  const [query, setQuery] = useState('')
+  const [typeFilter, setTypeFilter] = useState('All')
+  const [open, setOpen] = useState(Boolean(state?.create))
+  const [selectedId, setSelectedId] = useState(state?.requestId ?? '')
+  const [comment, setComment] = useState('')
+  const [form, setForm] = useState({ type: state?.type ?? 'Expense' as RequestItem['type'], title: '', amount: 0, priority: 'Normal' as RequestItem['priority'], notes: '' })
+  const filtered = (data ?? []).filter(item => (typeFilter === 'All' || item.type === typeFilter) && `${item.title} ${item.requester} ${item.id}`.toLowerCase().includes(query.toLowerCase()))
+  const pager = usePage(filtered)
+  const selected = useERPStore(state => state.requests.find(item => item.id === selectedId)) ?? null
+  if (isLoading || !data) return <Loading label="Loading requests…" />
+  const pending = selected?.approvals.find(step => step.status === 'Pending')
+  const canDecide = !!selected && (user.permissions.includes('approve_request') || user.permissions.includes('review_request')) && pending?.approverRole === user.role
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    if (!form.title.trim()) return toast.error('A request title is required')
+    if (form.type !== 'Leave' && form.amount <= 0) return toast.error('Enter an amount')
+    createRequest(form)
+    queryClient.invalidateQueries({ queryKey: ['requests'] })
+    setOpen(false)
+    setForm({ ...form, title: '', amount: 0, notes: '' })
+    toast.success('Request submitted')
+  }
+  const decide = (decision: 'Approved' | 'Rejected') => {
+    if (!selected) return
+    decideRequest(selected.id, decision, comment)
+    queryClient.invalidateQueries({ queryKey: ['requests'] })
+    setComment('')
+    toast.success(`Request ${decision.toLowerCase()}`)
+  }
+  return <div className="page">
+    <PageHeader eyebrow="Enterprise operations" title="Requests" description="Submit and track expenses, procurement, travel, and leave." actions={canCreate && <button className="btn primary" onClick={() => setOpen(true)}><Plus size={17} />New request</button>} />
+    <div className="request-categories">{([['Expense', Banknote, 'Reimbursements & spend'], ['Procurement', WalletCards, 'Vendors & subscriptions'], ['Travel', Building2, 'Trips & accommodation'], ['Leave', CalendarDays, 'Time away']] as const).map(([label, Icon, desc]) => <button className="card request-card" key={label} onClick={() => { setTypeFilter(label); pager.setPage(1); if (canCreate) { setForm({ ...form, type: label }); setOpen(true) } }}><Icon size={20} /><div><strong>{label}</strong><small>{desc}</small></div><ArrowRight size={16} /></button>)}</div>
+    <Card>
+      <div className="table-toolbar"><div className="filter-search"><Search size={17} /><input value={query} onChange={event => { setQuery(event.target.value); pager.setPage(1) }} placeholder="Search requests…" /></div><Dropdown label="Request type" value={typeFilter} options={optionList(['All', 'Expense', 'Procurement', 'Travel', 'Leave'])} onChange={value => { setTypeFilter(value); pager.setPage(1) }} /></div>
+      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Request</th><th>Type</th><th>Requester</th><th>Submitted</th><th>Amount</th><th>Priority</th><th>Status</th><th></th></tr></thead><tbody>{pager.rows.map(item => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.id}</small></td><td>{item.type}</td><td>{item.requester}<small>{item.department}</small></td><td>{new Date(item.submittedAt).toLocaleDateString()}</td><td>{item.amount ? money(item.amount) : '—'}</td><td><span className={`priority priority-${item.priority.toLowerCase()}`}>{item.priority}</span></td><td><StatusBadge status={item.status} /></td><td><button className="icon-btn eye" aria-label={`View ${item.title}`} onClick={() => setSelectedId(item.id)}><Eye size={16} /></button></td></tr>)}{!pager.rows.length && <tr><td colSpan={8}>No requests match these filters.</td></tr>}</tbody></table></div>
+      <Pagination page={pager.page} pages={pager.pages} total={pager.total} from={pager.from} to={pager.to} onPage={pager.setPage} />
+    </Card>
+    {open && <Modal title="New request" onClose={() => setOpen(false)}><form className="form-grid" onSubmit={save}><label>Type<Dropdown label="Type" value={form.type} options={optionList(['Expense', 'Procurement', 'Travel', 'Leave'])} onChange={type => setForm({ ...form, type: type as RequestItem['type'] })} /></label><label>Priority<Dropdown label="Priority" value={form.priority} options={optionList(['Low', 'Normal', 'High'])} onChange={priority => setForm({ ...form, priority: priority as RequestItem['priority'] })} /></label><label className="span-2">Title<input value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>{form.type !== 'Leave' && <label>Amount (USD)<input type="number" min="0" value={form.amount} onChange={event => setForm({ ...form, amount: Number(event.target.value) })} /></label>}<label className="span-2">Notes<textarea value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} /></label><div className="form-actions"><button className="btn secondary" type="button" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary" type="submit">Submit request</button></div></form></Modal>}
+    {selected && <Drawer title={selected.title} subtitle={selected.id} onClose={() => setSelectedId('')}><dl className="info-list"><div><dt>Type</dt><dd>{selected.type}</dd></div><div><dt>Requester</dt><dd>{selected.requester}</dd></div><div><dt>Amount</dt><dd>{selected.amount ? money(selected.amount) : '—'}</dd></div><div><dt>Status</dt><dd><StatusBadge status={selected.status} /></dd></div></dl>{selected.notes && <p className="drawer-copy">{selected.notes}</p>}<ApprovalFlow steps={selected.approvals} />{canDecide && <div className="drawer-decision"><textarea value={comment} onChange={event => setComment(event.target.value)} placeholder="Decision note" /><div><button className="btn reject" onClick={() => decide('Rejected')}>Reject</button><button className="btn primary" onClick={() => decide('Approved')}>Approve</button></div></div>}</Drawer>}
+  </div>
+}
