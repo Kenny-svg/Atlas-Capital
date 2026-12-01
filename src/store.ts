@@ -135,3 +135,44 @@ export const useERPStore = create<ERPState>()(
         const transaction = { ...input, id: `TX-${500 + get().transactions.length}` }
         set({ transactions: [transaction, ...get().transactions], audit: [{ id: crypto.randomUUID(), actor: user?.name ?? 'Finance', action: 'recorded transaction', entity: `${transaction.id} · ${transaction.description}`, time: 'Just now', type: 'create' }, ...get().audit] })
       },
+      decideInvestment: (id, decision, comment) => {
+        const current = get().users.find(user => user.id === get().currentUserId)!
+        set({
+          investments: get().investments.map(investment => {
+            if (investment.id !== id) return investment
+            const approvals = investment.approvals.map(step => step.status === 'Pending' ? { ...step, status: decision, approverName: current.name, actedAt: new Date().toISOString(), comment } : { ...step })
+            advance(approvals, decision)
+            const status = decision === 'Rejected' ? 'Rejected' : approvals.every(step => step.status === 'Approved') ? 'Approved' : 'Pending Approval'
+            return { ...investment, approvals, status, updatedAt: new Date().toISOString() }
+          }),
+          audit: [{ id: crypto.randomUUID(), actor: current.name, action: `${decision.toLowerCase()} investment`, entity: id, time: 'Just now', type: 'approval' }, ...get().audit],
+        })
+      },
+      decideRequest: (id, decision, comment) => {
+        const current = get().users.find(user => user.id === get().currentUserId)!
+        set({
+          requests: get().requests.map(request => {
+            if (request.id !== id) return request
+            const approvals = request.approvals.map(step => step.status === 'Pending' ? { ...step, status: decision, approverName: current.name, actedAt: new Date().toISOString(), comment } : { ...step })
+            advance(approvals, decision)
+            return { ...request, approvals, status: decision === 'Rejected' ? 'Rejected' : approvals.every(step => step.status === 'Approved') ? 'Approved' : 'Pending Approval' }
+          }),
+          audit: [{ id: crypto.randomUUID(), actor: current.name, action: `${decision.toLowerCase()} request`, entity: id, time: 'Just now', type: 'approval' }, ...get().audit],
+        })
+      },
+    }),
+    { name: 'atlas-erp-v2' },
+  ),
+)
+
+export const useCurrentUser = () => {
+  const id = useERPStore(state => state.currentUserId)
+  const users = useERPStore(state => state.users)
+  const roles = useERPStore(state => state.roles)
+  const permissions = useERPStore(state => state.permissions)
+  const user = users.find(person => person.id === id) ?? users[0]
+  const role = roles.find(item => item.id === user.roleId) ?? roles[0]
+  const available = new Set(permissions.map(item => item.key))
+  const keys = (role.level === 1 ? permissions.map(item => item.key) : role.permissionKeys).filter(key => available.has(key))
+  return { ...user, role: role.name, roleLevel: role.level, roleDescription: role.description, permissions: keys }
+}
