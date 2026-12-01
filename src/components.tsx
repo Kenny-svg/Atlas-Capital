@@ -84,3 +84,26 @@ export function Dropdown<T extends string | number>({ label, value, options, onC
 }
 
 export const optionList = (values: readonly string[]) => values.map(value => ({ value, label: value }))
+
+export function Loading({ label = 'Loading…' }: { label?: string }) {
+  return <div className="loading"><LoaderCircle size={24} /><span>{label}</span></div>
+}
+
+export function usePage<T>(items: T[], size = 5) {
+  const [page, setPage] = useState(1)
+  const pages = Math.max(1, Math.ceil(items.length / size))
+  const current = Math.min(page, pages)
+  const start = (current - 1) * size
+  return { page: current, pages, rows: items.slice(start, start + size), setPage, total: items.length, from: items.length ? start + 1 : 0, to: Math.min(start + size, items.length) }
+}
+
+export function Pagination({ page, pages, total, from, to, onPage }: { page: number; pages: number; total: number; from: number; to: number; onPage: (page: number) => void }) {
+  return <div className="pager">
+    <span>{total ? `${from}–${to} of ${total}` : 'No records'}</span>
+    <div>
+      <button className="icon-btn" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft size={16} /></button>
+      <strong>{page} / {pages}</strong>
+      <button className="icon-btn" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)}><ChevronRight size={16} /></button>
+    </div>
+  </div>
+}
