@@ -180,3 +180,58 @@ blockquote { margin: 9px 0 0; padding: 8px 10px; border-left: 2px solid #b9c9c3;
   .mini-row { grid-template-columns: 34px 1fr auto; }.mini-row .badge { display: none; }.attention-list > a { grid-template-columns: 34px 1fr 16px; }.attention-list small { display: none; }
   .person-card { grid-template-columns: 38px 1fr 25px; }.permission-count { display: none; }.compliance-banner > span { display: none; }
 }
+
+/* Atlas orange visual system */
+:root {
+  --green-950: #4a210e;
+  --green-800: #8f3f12;
+  --green-700: #c45c17;
+  --green-100: #fff0e3;
+  --ink: #31231b;
+  --muted: #7e7067;
+  --line: #eadfd7;
+  --paper: #fffdfb;
+}
+body { background: #faf6f2; }
+.sidebar { background: linear-gradient(180deg, #54240f 0%, #3f1b0d 100%); }
+.brand-mark { background: #f6a94c; color: #4b210e; }
+.brand span, .nav-group > p { color: #d59a71; }
+.nav-group a, .sidebar-foot a { color: #ead8cc; }
+.nav-group a.active { background: #fff8f0; color: #54240f; }
+.nav-group a.active:before { background: #f28b2d; }
+.nav-group em { background: #f08a2f; }
+.sidebar-foot > span { color: #bd8060; }
+.topbar { border-color: #eadfd7; background: rgba(255,253,251,.95); }
+.page-header h1, .stat-card > strong { color: #3b2418; }
+.eyebrow { color: #c35d18; }
+.btn.primary { background: #c45a16; box-shadow: 0 3px 8px rgba(167,73,18,.2); }
+.btn.primary:hover { background: #a84912; }
+.text-btn { color: #b14e13; }
+.card { border-color: #eadfd7; background: #fffdfb; }
+.stat-top b, .attention-icon.green { background: #fff0e3; color: #c05a19; }
+.stat-card > small, .growth.positive, .positive { color: #b6571b !important; }
+.portfolio-line { background: #d26720; }
+.company-mark { background: #fff0e3; color: #b54e12; }
+.event-dot { background: #d56a24; outline-color: #e8a777; }
+.api-note span { background: #ee812e; box-shadow: 0 0 0 3px #fbe6d4; }
+.badge-approved, .badge-completed, .badge-strong { background: #fff0e3; color: #b75215; }
+.badge-pending-approval, .badge-pending, .badge-watch { background: #fff4d9; color: #a96612; }
+.stage-index, .stage-index.s3 { background: #fff0e3; color: #b95115; }
+.filter-tabs button.active { color: #b44d12; }
+.vertical-step.approved .step-track > span { background: #d26720; }
+.vertical-step.pending .step-track > span { background: #ed8b32; box-shadow: 0 0 0 4px #fff0e2; }
+.approver > span, .document-list button > span { background: #fff0e3; color: #b95115; }
+.decision-card { border-top-color: #e37a27; }
+.decision-card.quiet { border-top-color: #d26720; }
+.decision-label { background: #fff0e3; color: #b95115; }
+.decision-card textarea:focus { border-color: #e98b45; box-shadow: 0 0 0 3px #fff3e8; }
+.approval-dot.approved { background: #ffead8; color: #b95115; }
+.approval-dot.pending { background: #fff0d2; color: #aa6518; }
+.request-categories .card { color: #c45a16; }
+.budget-list i { background: linear-gradient(90deg, #e17225, #f5a348); }
+.role-level.top { background: #a74712; border-color: #a74712; }
+.role-level > span, .role-row span { background: #ffead8; color: #b95115; }
+.compliance-banner { border-color: #f1c9aa; background: #fff3e8; color: #a84912; }
+.compliance-banner p { color: #8c684f; }
+.audit-icon { background: #fff0e3; color: #b95115; }
+.loading svg { color: #d26720; }
