@@ -60,3 +60,39 @@ export const useERPStore = create<ERPState>()(
       },
       logout: () => set({ isAuthenticated: false }),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+      updateProfile: (patch) => {
+        const current = get().users.find(user => user.id === get().currentUserId)
+        if (!current) return
+        const name = patch.name?.trim() || current.name
+        set({
+          users: get().users.map(user => user.id === current.id ? { ...user, ...patch, name, initials: initials(name) } : user),
+          audit: [{ id: crypto.randomUUID(), actor: name, action: 'updated profile', entity: current.email, time: 'Just now', type: 'update' }, ...get().audit],
+        })
+      },
+      createPermission: (permission) => {
+        const key = permission.key.trim().toLowerCase()
+        if (!/^[a-z][a-z0-9_]*$/.test(key) || get().permissions.some(item => item.key === key)) return false
+        const actor = get().users.find(user => user.id === get().currentUserId)
+        set({
+          permissions: [...get().permissions, { ...permission, key }],
+          roles: get().roles.map(role => role.level === 1 ? { ...role, permissionKeys: [...new Set([...role.permissionKeys, key])] } : role),
+          audit: [{ id: crypto.randomUUID(), actor: actor?.name ?? 'System', action: 'created permission', entity: key, time: 'Just now', type: 'create' }, ...get().audit],
+        })
+        return true
+      },
+      createRole: (role) => {
+        const actor = get().users.find(user => user.id === get().currentUserId)
+        const baseId = role.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || crypto.randomUUID()
+        const id = get().roles.some(item => item.id === baseId) ? `${baseId}-${get().roles.length + 1}` : baseId
+        set({
+          roles: [...get().roles, { ...role, id, level: Math.max(2, role.level), permissionKeys: [...role.permissionKeys] }],
+          audit: [{ id: crypto.randomUUID(), actor: actor?.name ?? 'System', action: 'created role', entity: role.name, time: 'Just now', type: 'create' }, ...get().audit],
+        })
+      },
+      updateRole: (id, patch) => {
+        const actor = get().users.find(user => user.id === get().currentUserId)
+        set({
+          roles: get().roles.map(role => role.id === id ? { ...role, ...patch, level: role.level === 1 ? 1 : Math.max(2, patch.level ?? role.level) } : role),
+          audit: [{ id: crypto.randomUUID(), actor: actor?.name ?? 'System', action: 'updated role permissions', entity: id, time: 'Just now', type: 'update' }, ...get().audit],
+        })
+      },
