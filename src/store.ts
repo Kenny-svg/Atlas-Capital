@@ -96,3 +96,42 @@ export const useERPStore = create<ERPState>()(
           audit: [{ id: crypto.randomUUID(), actor: actor?.name ?? 'System', action: 'updated role permissions', entity: id, time: 'Just now', type: 'update' }, ...get().audit],
         })
       },
+      inviteUser: (input) => {
+        if (get().users.some(user => user.email.toLowerCase() === input.email.toLowerCase())) return false
+        const actor = get().users.find(user => user.id === get().currentUserId)
+        const user: User = { id: crypto.randomUUID(), name: input.name.trim(), initials: initials(input.name), email: input.email.trim().toLowerCase(), roleId: input.roleId, department: input.department, title: 'Team member', phone: 'Not set', location: 'London', color: '#c45a16' }
+        set({ users: [...get().users, user], audit: [{ id: crypto.randomUUID(), actor: actor?.name ?? 'System', action: 'invited team member', entity: user.email, time: 'Just now', type: 'create' }, ...get().audit] })
+        return true
+      },
+      createRequest: (input) => {
+        const user = get().users.find(person => person.id === get().currentUserId)!
+        const role = get().roles.find(item => item.id === user.roleId)
+        const amount = input.amount
+        const approvals: RequestItem['approvals'] = input.type === 'Leave'
+          ? [{ id: 'r1', label: role?.level === 1 ? 'Managing Director approval' : 'Manager approval', approverRole: role?.level && role.level < 3 ? 'Managing Partner' : 'Investment Director', approverName: role?.level && role.level < 3 ? 'Amara Okafor' : 'Daniel Mensah', status: 'Pending' }]
+          : [
+              { id: 'r1', label: 'Department approval', approverRole: 'Investment Director', approverName: 'Daniel Mensah', status: role?.name === 'Investment Director' ? 'Approved' : 'Pending', actedAt: role?.name === 'Investment Director' ? new Date().toISOString() : undefined },
+              { id: 'r2', label: 'Budget validation', approverRole: 'Finance Manager', approverName: 'Owen Hart', status: role?.name === 'Investment Director' ? 'Pending' : 'Waiting' },
+              ...((amount ?? 0) >= 10000 || input.type === 'Procurement' ? [{ id: 'r3', label: 'Managing Director approval', approverRole: 'Managing Partner', approverName: 'Amara Okafor', status: 'Waiting' as const }] : []),
+            ]
+        const request: RequestItem = { id: `REQ-${2900 + get().requests.length}`, ...input, requester: user.name, department: user.department, submittedAt: new Date().toISOString(), status: 'Pending Approval', approvals }
+        set({ requests: [request, ...get().requests], audit: [{ id: crypto.randomUUID(), actor: user.name, action: 'submitted request', entity: `${request.id} · ${request.title}`, time: 'Just now', type: 'create' }, ...get().audit] })
+      },
+      createInvestment: (input) => {
+        const user = get().users.find(person => person.id === get().currentUserId)!
+        const investment: Investment = {
+          id: `INV-${1100 + get().investments.length}`, ...input, currency: 'USD', owner: user.name, status: 'Pending Approval', updatedAt: new Date().toISOString(),
+          approvals: [
+            { id: 'a1', label: 'Analyst recommendation', approverRole: 'Investment Analyst', approverName: user.name, status: 'Approved', actedAt: new Date().toISOString(), comment: 'Opportunity submitted for committee review.' },
+            { id: 'a2', label: 'Investment committee review', approverRole: 'Investment Director', approverName: 'Daniel Mensah', status: 'Pending' },
+            { id: 'a3', label: 'Compliance clearance', approverRole: 'Compliance Officer', approverName: 'Nadia Bello', status: 'Waiting' },
+            { id: 'a4', label: 'Managing Director approval', approverRole: 'Managing Partner', approverName: 'Amara Okafor', status: 'Waiting' },
+          ],
+        }
+        set({ investments: [investment, ...get().investments], audit: [{ id: crypto.randomUUID(), actor: user.name, action: 'created investment', entity: `${investment.id} · ${investment.company}`, time: 'Just now', type: 'create' }, ...get().audit] })
+      },
+      createTransaction: (input) => {
+        const user = get().users.find(person => person.id === get().currentUserId)
+        const transaction = { ...input, id: `TX-${500 + get().transactions.length}` }
+        set({ transactions: [transaction, ...get().transactions], audit: [{ id: crypto.randomUUID(), actor: user?.name ?? 'Finance', action: 'recorded transaction', entity: `${transaction.id} · ${transaction.description}`, time: 'Just now', type: 'create' }, ...get().audit] })
+      },
